@@ -14,7 +14,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, ChevronRight, Plus, GripVertical } from "lucide-react";
 import type { MindmapNode } from "@/lib/mindmap";
 import { getBranchTone } from "@/lib/subject-colors";
-import { importanceColors } from "@/lib/mindmap-importance";
+import { importanceColors, importanceGrades } from "@/lib/mindmap-importance";
 import { cn } from "@/lib/utils";
 
 export function MindmapTree({
@@ -211,7 +211,7 @@ function TreeRow({
           {/* 빈칸 상태에서도 실제 이름 텍스트를 그대로 렌더링하고 시각적으로만 숨겨서,
               글자 수 차이로 줄바꿈/높이가 바뀌지 않도록 합니다(위치·크기 고정). */}
           <span className={hideName ? "invisible" : undefined}>
-            {node.importance && <strong className="mr-1.5">{node.importance}</strong>}{node.name}
+            {node.importance && <strong className="mr-1.5">{importanceGrades[node.importance]}</strong>}{node.name}
           </span>
         </button>
 
