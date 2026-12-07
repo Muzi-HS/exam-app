@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import type { MindmapNode } from "@/lib/mindmap";
 import { cn } from "@/lib/utils";
+import { importanceColors } from "@/lib/mindmap-importance";
 
 const NODE_W = 210;
 const NODE_MIN_W = 90;
@@ -236,7 +237,8 @@ export function MindmapCanvas({
                 minWidth: NODE_MIN_W,
               }}
               className={cn(
-                "group absolute flex cursor-grab select-none items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-2 shadow-subtle transition-shadow hover:border-accent active:cursor-grabbing",
+                "group absolute flex cursor-grab select-none items-center gap-1.5 rounded-md border px-2.5 py-2 shadow-subtle transition-shadow hover:border-accent active:cursor-grabbing",
+                !isQuizBlank && (node.importance ? importanceColors[node.importance] : "border-border bg-surface text-text-primary"),
                 dragging && "z-10 shadow-lg",
                 hideName && "border-dashed border-accent/50 bg-accent-soft/50",
                 isQuizBlank && isRevealed && "border-accent bg-accent-soft"
@@ -265,10 +267,10 @@ export function MindmapCanvas({
                 className={cn(
                   "min-w-0 flex-1 whitespace-normal break-words text-sm leading-snug",
                   hideName && "invisible",
-                  !hideName && isQuizBlank ? "text-accent font-medium" : "text-text-primary"
+                  !hideName && isQuizBlank && "text-accent font-medium"
                 )}
               >
-                {node.name}
+                {node.importance && <strong className="mr-1">{node.importance}</strong>}{node.name}
               </span>
               {/* 열람·퀴즈 모드에서도 버튼을 그대로 마운트해서 자리만 차지하게 하고 동작만
                   막습니다 — 사라지면 상자 오른쪽 폭이 줄어들어 버리기 때문입니다(위치·크기 고정). */}

@@ -1,5 +1,7 @@
 "use client";
 
+import { fetchMindmapTopics } from "@/lib/mindmap";
+
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -50,15 +52,7 @@ export function ConceptSessionSetupForm({
 
   const { data: topics } = useQuery({
     queryKey: ["mindmap-topics", domain],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("mindmap_topics")
-        .select("id, name, order_index")
-        .eq("domain", domain)
-        .order("order_index", { ascending: true });
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchMindmapTopics(supabase, domain),
   });
 
   const { data: candidateCount, isLoading: countLoading } = useQuery({

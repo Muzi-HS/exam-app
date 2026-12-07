@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ConceptQuestionsSection } from "@/components/mindmap/concept-questions-section";
 import { getDescendantIds, type MindmapNode } from "@/lib/mindmap";
+import { importanceLabels } from "@/lib/mindmap-importance";
 
 export function NodeDetailPanel({
   node,
@@ -29,6 +30,8 @@ export function NodeDetailPanel({
   const queryClient = useQueryClient();
 
   const [name, setName] = useState(node.name);
+  const [importance, setImportance] = useState(node.importance);
+  const [saveError, setSaveError] = useState(false);
   const [description, setDescription] = useState(node.description ?? "");
   const [keywords, setKeywords] = useState(node.keywords ?? "");
   const [memo, setMemo] = useState(node.memo ?? "");
@@ -40,6 +43,7 @@ export function NodeDetailPanel({
 
   useEffect(() => {
     setName(node.name);
+    setImportance(node.importance);
     setDescription(node.description ?? "");
     setKeywords(node.keywords ?? "");
     setMemo(node.memo ?? "");
@@ -63,11 +67,13 @@ export function NodeDetailPanel({
   async function handleSave() {
     if (!name.trim()) return;
     setSaving(true);
+    setSaveError(false);
     try {
       const { error } = await supabase
         .from("mindmap_nodes")
         .update({
           name: name.trim(),
+          importance,
           description: description.trim() || null,
           keywords: keywords.trim() || null,
           memo: memo.trim() || null,
@@ -78,6 +84,8 @@ export function NodeDetailPanel({
       if (error) throw error;
       queryClient.invalidateQueries({ queryKey: nodesQueryKey });
       onClose();
+    } catch {
+      setSaveError(true);
     } finally {
       setSaving(false);
     }
@@ -135,6 +143,7 @@ export function NodeDetailPanel({
             <div>
               <p className="text-sm text-text-secondary">이름</p>
               <p className="mt-1 text-sm text-text-primary">{node.name}</p>
+              {node.importance && <p className="mt-1 text-sm">중요도 {importanceLabels[node.importance]}</p>}
             </div>
             {node.description && (
               <div>
@@ -169,6 +178,17 @@ export function NodeDetailPanel({
               <label className="text-sm text-text-secondary">이름</label>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
             </div>
+            {node.domain === "math_education" && (
+              <label className="flex flex-col gap-1.5 text-sm text-text-secondary">
+                중요도
+                <Select value={importance ?? ""} onChange={(e) => setImportance((e.target.value || null) as MindmapNode["importance"])}>
+                  <option value="">미지정 (기본색)</option>
+                  {Object.entries(importanceLabels).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </Select>
+              </label>
+            )}
 
             <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-sm border border-border px-2.5 text-sm text-text-primary">
               <input
@@ -210,6 +230,7 @@ export function NodeDetailPanel({
             <Button type="button" onClick={handleSave} disabled={saving || !name.trim()}>
               {saving ? "저장 중..." : "저장"}
             </Button>
+            {saveError && <p role="alert" className="text-sm">저장하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.</p>}
           </div>
         )}
 

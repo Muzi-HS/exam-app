@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, MindmapDomain } from "@/types/database";
 
 export interface MindmapNode {
+  domain: MindmapDomain;
+  importance: Database["public"]["Tables"]["mindmap_nodes"]["Row"]["importance"];
   id: string;
   parent_node_id: string | null;
   name: string;
@@ -15,6 +17,17 @@ export interface MindmapNode {
   is_blank: boolean;
 }
 
+export async function fetchMindmapTopics(supabase: SupabaseClient<Database>, domain: MindmapDomain) {
+  if (domain === "math_education") {
+    const { error } = await supabase.rpc("ensure_math_mindmap");
+    if (error) throw error;
+  }
+  const { data, error } = await supabase.from("mindmap_topics")
+    .select("id, name, order_index").eq("domain", domain).order("order_index");
+  if (error) throw error;
+  return data;
+}
+
 export async function fetchNodes(
   supabase: SupabaseClient<Database>,
   topicId: string
@@ -22,7 +35,7 @@ export async function fetchNodes(
   const { data, error } = await supabase
     .from("mindmap_nodes")
     .select(
-      "id, parent_node_id, name, description, keywords, memo, order_index, is_collapsed, position_x, position_y, is_blank"
+      "id, domain, importance, parent_node_id, name, description, keywords, memo, order_index, is_collapsed, position_x, position_y, is_blank"
     )
     .eq("topic_id", topicId)
     .order("order_index", { ascending: true });

@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { SortableNameList, type SortableNameItem } from "@/components/math/sortable-name-list";
 import type { MindmapDomain } from "@/types/database";
+import { fetchMindmapTopics } from "@/lib/mindmap";
 
 type Topic = SortableNameItem;
 
@@ -29,15 +30,7 @@ export function TopicsManager({ domain }: { domain: MindmapDomain }) {
 
   const { data: topics, isLoading, error } = useQuery({
     queryKey,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("mindmap_topics")
-        .select("id, name, order_index")
-        .eq("domain", domain)
-        .order("order_index", { ascending: true });
-      if (error) throw error;
-      return data as Topic[];
-    },
+    queryFn: () => fetchMindmapTopics(supabase, domain),
   });
 
   async function handleCreate(name: string) {

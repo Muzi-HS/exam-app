@@ -14,6 +14,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ChevronDown, ChevronRight, Plus, GripVertical } from "lucide-react";
 import type { MindmapNode } from "@/lib/mindmap";
 import { getBranchTone } from "@/lib/subject-colors";
+import { importanceColors } from "@/lib/mindmap-importance";
 import { cn } from "@/lib/utils";
 
 export function MindmapTree({
@@ -143,6 +144,9 @@ function TreeRow({
   const children = childrenByParent.get(node.id) ?? [];
   const hasChildren = children.length > 0;
   const tone = getBranchTone(colorIndex, depth);
+  const defaultColor = node.domain === "math_education"
+    ? "border-border bg-surface text-text-primary"
+    : cn(tone.border, tone.bg, tone.text);
   const style = { transform: CSS.Transform.toString(transform), transition };
   const isQuizBlank = quizMode && node.is_blank;
   const isRevealed = !!revealedIds?.has(node.id);
@@ -201,12 +205,14 @@ function TreeRow({
               ? "border-dashed border-accent/50 bg-accent-soft/50"
               : isQuizBlank
                 ? "border-accent bg-accent-soft text-accent"
-                : cn(tone.border, tone.bg, tone.text)
+                : node.importance ? importanceColors[node.importance] : defaultColor
           )}
         >
           {/* 빈칸 상태에서도 실제 이름 텍스트를 그대로 렌더링하고 시각적으로만 숨겨서,
               글자 수 차이로 줄바꿈/높이가 바뀌지 않도록 합니다(위치·크기 고정). */}
-          <span className={hideName ? "invisible" : undefined}>{node.name}</span>
+          <span className={hideName ? "invisible" : undefined}>
+            {node.importance && <strong className="mr-1.5">{node.importance}</strong>}{node.name}
+          </span>
         </button>
 
         {!readOnly && (

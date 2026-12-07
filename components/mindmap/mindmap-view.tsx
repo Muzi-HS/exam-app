@@ -12,6 +12,8 @@ import { MindmapCanvas } from "@/components/mindmap/mindmap-canvas";
 import { MindmapTree } from "@/components/mindmap/mindmap-tree";
 import { NodeDetailPanel } from "@/components/mindmap/node-detail-panel";
 import { cn } from "@/lib/utils";
+import { importanceColors, importanceLabels } from "@/lib/mindmap-importance";
+import type { MindmapImportance } from "@/types/database";
 import type { MindmapDomain } from "@/types/database";
 
 export function MindmapView({ domain, topicId }: { domain: MindmapDomain; topicId: string }) {
@@ -20,13 +22,12 @@ export function MindmapView({ domain, topicId }: { domain: MindmapDomain; topicI
   const isDesktop = useIsDesktop();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"canvas" | "tree">("canvas");
-  // PC에서 편집 모드(추가·수정·삭제·이동)와 열람 모드(읽기 전용, 클릭하면 개념·문제를
-  // 편하게 읽는 패널만 열림)를 구분합니다. 모바일은 항상 열람 모드와 동일하게 동작합니다.
-  const [pcMode, setPcMode] = useState<"edit" | "view">("edit");
+  const [pcMode, setPcMode] = useState<"edit" | "view">(domain === "math_education" ? "view" : "edit");
+  const canEdit = isDesktop || domain === "math_education";
   const [quizMode, setQuizMode] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
 
-  const editable = isDesktop && pcMode === "edit" && !quizMode;
+  const editable = canEdit && pcMode === "edit" && !quizMode;
   const effectiveView = isDesktop ? viewMode : "tree";
 
   const queryKey = ["mindmap-nodes", topicId];
@@ -76,6 +77,9 @@ export function MindmapView({ domain, topicId }: { domain: MindmapDomain; topicI
       name: "새 개념",
       orderIndex: maxOrder + 1,
     });
+    if (parentId && nodes?.find((n) => n.id === parentId)?.is_collapsed) {
+      await updateNode(supabase, parentId, { is_collapsed: false });
+    }
     await queryClient.invalidateQueries({ queryKey });
     setSelectedId(id);
   }
@@ -122,7 +126,15 @@ export function MindmapView({ domain, topicId }: { domain: MindmapDomain; topicI
 
   return (
     <div className="flex flex-col gap-3">
-      {!isDesktop && !quizMode && (
+      {domain === "math_education" && (
+        <div aria-label="중요도" className="flex flex-wrap items-center gap-1.5 text-xs">
+          {(Object.keys(importanceLabels) as MindmapImportance[]).map((grade) => (
+            <span key={grade} className={cn("rounded border px-2 py-1", importanceColors[grade])}>{importanceLabels[grade]}</span>
+          ))}
+          <span className="rounded border border-border bg-surface px-2 py-1">미지정</span>
+        </div>
+      )}
+      {!canEdit && !quizMode && (
         <p className="rounded-sm border border-border bg-accent-soft px-3 py-2 text-xs text-text-secondary">
           모바일에서는 마인드맵을 열람만 할 수 있습니다. 편집하려면 PC에서 접속해 주세요.
         </p>
@@ -130,7 +142,7 @@ export function MindmapView({ domain, topicId }: { domain: MindmapDomain; topicI
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          {isDesktop && !quizMode && (
+          {canEdit && !quizMode && (
             <div className="flex items-center rounded-sm border border-border p-0.5">
               <button
                 type="button"
@@ -237,7 +249,7 @@ export function MindmapView({ domain, topicId }: { domain: MindmapDomain; topicI
       {!nodes || nodes.length === 0 ? (
         <EmptyState
           title="등록된 개념이 없습니다"
-          description={editable ? "위 버튼으로 최상위 개념을 추가해 보세요." : "PC에서 먼저 개념을 추가해 주세요."}
+          description={editable ? "위 버튼으로 최상위 개념을 추가해 보세요." : canEdit ? "편집 모드에서 개념을 추가해 보세요." : "PC에서 먼저 개념을 추가해 주세요."}
         />
       ) : effectiveView === "canvas" ? (
         <MindmapCanvas
@@ -259,7 +271,7 @@ export function MindmapView({ domain, topicId }: { domain: MindmapDomain; topicI
           onToggleCollapse={handleToggleCollapse}
           onAddChild={handleAddChild}
           onReorderSiblings={handleReorderSiblings}
-          readOnly={!isDesktop}
+          readOnly={!isDesktop && !editable}
           editingEnabled={editable}
           quizMode={quizMode}
           revealedIds={revealedIds}

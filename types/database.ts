@@ -8,6 +8,7 @@
 export type ProblemStatus = "blank" | "unknown" | "partial" | "mastered";
 export type Domain = "math" | "pedagogy" | "math_education";
 export type MindmapDomain = "pedagogy" | "math_education";
+export type MindmapImportance = "A" | "B" | "C" | "D 기출" | "D 미기출";
 export type ItemType = "math_problem" | "concept_question";
 export type SessionItemType = ItemType | "past_exam_problem";
 export type SessionMode = "practice" | "exam";
@@ -254,6 +255,7 @@ export interface Database {
       };
       mindmap_nodes: {
         Row: {
+          importance: MindmapImportance | null;
           id: string;
           topic_id: string;
           user_id: string;
@@ -277,6 +279,7 @@ export interface Database {
           topic_id: string;
           user_id: string;
           domain: MindmapDomain;
+          importance?: MindmapImportance | null;
           parent_node_id?: string | null;
           name: string;
           description?: string | null;
@@ -499,6 +502,7 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      ensure_math_mindmap: { Args: Record<never, never>; Returns: undefined };
       increment_solve_count: {
         Args: { p_problem_id: string };
         Returns: number;
